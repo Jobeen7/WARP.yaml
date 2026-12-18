@@ -1014,7 +1014,8 @@ geo-auto-update: true
 geo-update-interval: 24
 
 # ---------------------------------------------------------------------------
-# 3. DNS（fake-ip + 国内 DoH 解析，并按 geosite 分流国内外域名）
+# 3. DNS（fake-ip + IP 形式 DoH 解析；不用 DoH 域名与 geosite 分流，避免引导解析
+#    与 geodata 未下载时整表解析超时，2026-12-18 v2rayN 实测）
 # ---------------------------------------------------------------------------
 dns:
   enable: true
@@ -1037,22 +1038,15 @@ dns:
   default-nameserver:
     - 223.5.5.5
     - 119.29.29.29
-  # 业务 DNS：国内 DoH，无代理时也能直连解析
+  # 业务 DNS：IP 形式国内 DoH，无需先解析 DoH 域名，无代理时也能直连解析
   nameserver:
-    - https://dns.alidns.com/dns-query
-    - https://doh.pub/dns-query
+    - https://223.5.5.5/dns-query
+    - https://1.12.12.12/dns-query
+    - 223.5.5.5
   # 解析代理节点域名时用国内 DNS，避免节点域名走代理造成死锁
   proxy-server-nameserver:
     - 223.5.5.5
     - 119.29.29.29
-  # 按 geosite 分流：国内域名用国内 DoH，海外域名用海外 DoH（避免解析被污染）
-  nameserver-policy:
-    "geosite:cn":
-      - https://dns.alidns.com/dns-query
-      - https://doh.pub/dns-query
-    "geosite:geolocation-!cn":
-      - https://cloudflare-dns.com/dns-query
-      - https://dns.google/dns-query
 
 # ---------------------------------------------------------------------------
 # 4. TUN（默认关闭；客户端需要全局接管流量时改为 true）
