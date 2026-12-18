@@ -1983,6 +1983,23 @@ function 生成Shadowrocket订阅(wg, masque) {
     return b64(te.encode(links.join("\n")));
 }
 
+
+/* ---------------------------------------------------------------------------
+ * 8.1b Loon（iOS）订阅：普通 WireGuard 节点行（fork 新增）
+ * Loon 不支持 AmneziaWG 混淆与 MASQUE，但 WARP 的 WireGuard 凭证本身是标准
+ * WireGuard，去掉混淆参数即可用。只输出 AmneziaWG 那组端点（42 个）。
+ * 触发：/sub?token=...&format=loon，或 UA 含 loon。
+ * ------------------------------------------------------------------------- */
+function 生成Loon订阅(wg) {
+    assertWgPrivateKey(wg.privateKey);
+    const ip = String(wg.addressV4 || "").split("/")[0].trim() || SR_TUNNEL_IP;
+    const pub = wg.serverPublicKey || WG_SERVER_PUBLIC_KEY;
+    const lines = expandEndpoints(PROTOCOL_AWG, null).map((endpoint, i) =>
+        `WARP-${i + 1} = wireguard,interface-ip=${ip},private-key="${wg.privateKey}",mtu=${CFG.mtu},dns=${CFG.dns[0]},keepalive=${SR_KEEPALIVE},peers=[{public-key="${pub}",reserved=[0,0,0],allowed-ips="0.0.0.0/0",endpoint=${srHostPort(endpoint)}}],udp=true`);
+    if (!lines.length) throw new Error("loon subscription is empty");
+    return lines.join("\n") + "\n";
+}
+
 /* ---------------------------------------------------------------------------
  * 8.2 VPN Gate 住宅落地：OpenVPN 节点池（仅 mihomo YAML 订阅附带）
  *
@@ -3060,11 +3077,16 @@ async function handleSub(env, url, ua) {
     const masque = await kvJson(env, KV_MASQUE);
     if (!wg || !masque) return subNotFound();
 
-    // UA 分流：小火箭返回 wg:// / masque:// 链接的 Base64 列表；其余一律 mihomo YAML
-    const shadowrocket = isShadowrocketUa(ua);
+    // UA 分流：Loon 返回普通 WireGuard 节点行；小火箭返回 wg:// / masque://
+    // 链接的 Base64 列表；其余一律 mihomo YAML
+    const loon = url.searchParams.get("format") === "loon"
+        || String(ua || "").toLowerCase().includes("loon");
+    const shadowrocket = !loon && isShadowrocketUa(ua);
     let body = "";
     try {
-        if (shadowrocket) {
+        if (loon) {
+            body = 生成Loon订阅(wg);
+        } else if (shadowrocket) {
             // 小火箭订阅不含落地节点：不请求 VPN Gate（也就不会为它写 KV 缓存）
             body = 生成Shadowrocket订阅(wg, masque);
         } else {
@@ -3077,7 +3099,7 @@ async function handleSub(env, url, ua) {
         // 凭证损坏同样不给提示，避免暴露内部状态
         return subNotFound();
     }
-    if (shadowrocket) {
+    if (loon || shadowrocket) {
         return new Response(body, { status: 200, headers: TEXT_HEADERS });
     }
     return new Response(body, {
@@ -3211,6 +3233,7 @@ export {
     safeEqual,
     // Shadowrocket（小火箭）订阅：供自检 / 测试复用，与 /sub 的 UA 分流共用同一份实现
     生成Shadowrocket订阅,
+    生成Loon订阅,
     生成Shadowrocket链接,
     // 节点生成与端点解析：供自检脚本直接验证 IP / 端口导入能力
     GetAmneziaWG,
