@@ -4054,7 +4054,7 @@ async function serveAdminAsset(env, url) {
     // Content-Encoding / Content-Length，也不需要 ACAO（同源使用）。
     const headers = new Headers();
     headers.set("content-type", MIME[ext] || "application/octet-stream");
-    headers.set("cache-control", "public, max-age=300, must-revalidate");
+    headers.set("cache-control", "no-store");
     return new Response(upstream.body, { status: 200, headers });
 }
 
