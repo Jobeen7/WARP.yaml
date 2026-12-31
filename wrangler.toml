@@ -54,7 +54,7 @@ id = "15f3c0419430447fa2d409526552c50a"    # warp-yaml-KV（作者账号的命�
 
 # fork 固定版本：管理面板静态资源指向 fork 内固定提交，不跟随上游 main
 [vars]
-ADMIN_RAW_BASE = "https://raw.githubusercontent.com/Jobeen7/WARP.yaml/c9e1a3c4/admin"
+ADMIN_RAW_BASE = "https://raw.githubusercontent.com/Jobeen7/WARP.yaml/d1afd3c062f8e08656585d196d4d9a4fddc29721/admin"
 
 [[routes]]
 pattern = "pronk.eu.org"
